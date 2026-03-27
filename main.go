@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"hash"
 	"io"
-	"io/ioutil"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -49,7 +48,7 @@ func saveCompleted() {
 }
 
 func readCompleted() {
-	if bytes, err := ioutil.ReadFile("progress.json"); err == nil {
+	if bytes, err := os.ReadFile("progress.json"); err == nil {
 		if err := json.Unmarshal(bytes, &completed); err != nil {
 			panic(err)
 		}
@@ -127,8 +126,8 @@ func restoreBackupFile(path string, info os.FileInfo) error {
 	defer file.Close()
 
 	// Prepare progressbar
-	log.Infof("Backing up file '%s'", path)
-	bar := progressbar.DefaultBytes(info.Size(), "backing up")
+	log.Infof("Restoring file '%s'", path)
+	bar := progressbar.DefaultBytes(info.Size(), "restoring")
 	defer func() {
 		if err := bar.Finish(); err != nil {
 			log.Error(err)
@@ -252,7 +251,7 @@ func IsCompleted(path string, inode uint64) bool {
 			}
 
 			// Return early
-			return false
+			return true
 		}
 	}
 
@@ -275,11 +274,11 @@ func IsCompleted(path string, inode uint64) bool {
 			}
 
 			// Return early
-			return false
+			return true
 		}
 	}
 
-	return true
+	return false
 }
 
 func Rewrite(path string, info os.FileInfo, err error) error {
@@ -306,7 +305,7 @@ func Rewrite(path string, info os.FileInfo, err error) error {
 	}
 
 	// Return early if already completed and not continuously rewriting
-	if !continuous && !IsCompleted(path, inode) {
+	if !continuous && IsCompleted(path, inode) {
 		return nil
 	}
 
